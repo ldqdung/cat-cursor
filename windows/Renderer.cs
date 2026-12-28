@@ -32,6 +32,7 @@ sealed unsafe class Renderer
     public bool Software { get; private set; }
 
     IntPtr dev, ctx, vs, ps, cbU, cbP;
+    MeloGpu melo;
     sealed class Target { public int w, h; public IntPtr tex, rtv, staging; public long used; }
     readonly List<Target> targets = new List<Target>(); long clock;
 
@@ -62,15 +63,19 @@ sealed unsafe class Renderer
     }
     void Reset()        // the graphics driver was updated or crashed: start over
     {
+        melo?.Dispose(); melo = null;
         foreach (var t in targets) Free(t);
         targets.Clear(); Release(ref cbU); Release(ref cbP); Release(ref vs); Release(ref ps); Release(ref ctx); Release(ref dev); Create();
     }
+    public static IntPtr BlobPtr(IntPtr blob) => Ptr(blob);
+    public static IntPtr BlobSize(IntPtr blob) => Size(blob);
     static IntPtr Ptr(IntPtr blob) => ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr>)Fn(blob, 3))(blob);
     static IntPtr Size(IntPtr blob) => ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr>)Fn(blob, 4))(blob);
-    static IntPtr Compile(string entry, string target)
+    static IntPtr Compile(string entry, string target) => CompileRes("cat.hlsl", entry, target);
+    public static IntPtr CompileRes(string resName, string entry, string target)
     {
-        byte[] src; using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("cat.hlsl")) using (var m = new MemoryStream()) { r.CopyTo(m); src = m.ToArray(); }
-        int hr = D3DCompile(src, (IntPtr)src.Length, "cat.hlsl", IntPtr.Zero, IntPtr.Zero, entry, target, 1 << 15, 0, out var code, out var err);
+        byte[] src; using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(resName)) using (var m = new MemoryStream()) { r.CopyTo(m); src = m.ToArray(); }
+        int hr = D3DCompile(src, (IntPtr)src.Length, resName, IntPtr.Zero, IntPtr.Zero, entry, target, 1 << 15, 0, out var code, out var err);
         if (hr < 0) throw new InvalidOperationException("Shader: " + (err == IntPtr.Zero ? hr.ToString("X8") : Marshal.PtrToStringAnsi(Ptr(err))));
         Release(ref err); return code;
     }
@@ -128,6 +133,26 @@ sealed unsafe class Renderer
         ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, uint, void>)Fn(ctx, 9))(ctx, ps, IntPtr.Zero, 0);
         ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, IntPtr*, void>)Fn(ctx, 16))(ctx, 0, 2, cbs);
         ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, void>)Fn(ctx, 13))(ctx, 3, 0);
+        ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, void>)Fn(ctx, 47))(ctx, t.staging, t.tex);
+        Mapped m;
+        if (((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, int, uint, Mapped*, int>)Fn(ctx, 14))(ctx, t.staging, 0, 1, 0, &m) < 0) return false;
+        for (int y = 0; y < to.h; y++) System.Buffer.MemoryCopy((byte*)m.data + y * m.row, (byte*)to.bits + y * to.w * 4, to.w * 4, to.w * 4);
+        ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, void>)Fn(ctx, 15))(ctx, t.staging, 0);
+        return true;
+    }
+
+    /// Renders the skinned 3D My Melody model + ground shadow + sticker outline into `to`.
+    public void DrawMelo(MeloFrame f, Surface to, float scale, float ox = 0, float oy = 0)
+    {
+        lock (this)
+        {
+            if (!TryMelo(f, to, scale, ox, oy)) { Reset(); if (!TryMelo(f, to, scale, ox, oy)) throw new InvalidOperationException("The graphics driver stopped responding"); }
+        }
+    }
+    bool TryMelo(MeloFrame f, Surface to, float scale, float ox, float oy)
+    {
+        Target t; try { if (melo == null) melo = new MeloGpu(dev); t = For(to.w, to.h); } catch (InvalidOperationException) { return false; }
+        melo.Draw(dev, ctx, t.rtv, to.w, to.h, f, scale, ox, oy);
         ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, void>)Fn(ctx, 47))(ctx, t.staging, t.tex);
         Mapped m;
         if (((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, int, uint, Mapped*, int>)Fn(ctx, 14))(ctx, t.staging, 0, 1, 0, &m) < 0) return false;

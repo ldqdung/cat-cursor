@@ -99,25 +99,12 @@ float4 shade(float2 at) {
         col = lerp(col, u.fur2.rgb, clamp(m, 0.0, 1.0));
         if (u.p3.z == 1 && part == 7) col = u.inner.rgb;                       // fox socks
         if (u.p3.z == 3 && part == 12) col = u.fur2.rgb;                       // bear muzzle
-        if (u.p3.z == 6) {                                                     // My Melody pink hood & face window
-            if (part == 8) col = u.fur2.rgb;
-            if (part == 2) {
-                float se = aa / u.headC.w;
-                float faceD = length(float2(l * .82, (uu + .08) * 1.12)) - .76;
-                float inFace = (hh > 0 && f > .12) ? cover(faceD, se * 1.6) : 0.0;
-                col = lerp(u.fur2.rgb, u.fur.rgb, inFace);
-                float seam = (hh > 0 && f > .12) ? smoothstep(.055, .0, abs(faceD)) * .18 : 0.0;
-                col *= 1.0 - seam;
-            }
-        }
-        if (part == 8 && u.p3.z != 4 && u.p3.z != 6) {                         // inside of the ear
+        if (part == 8 && u.p3.z != 4) {                                        // inside of the ear
             float d = w.info.w > 0 ? dEar : dEar2, low = u.p3.z == 3 ? 1.0 : smoothstep(.12, .5, T);
             col = lerp(col, u.inner.rgb, cover(d + 2.9, aa * 2) * smoothstep(.15, .4, vF.z) * low);
         }
     } else if (part == 10) col = u.acc.rgb * lerp(.86, 1.0, clamp(nrm.y + .7, 0.0, 1.0));
     else if (part == 11) col = float3(.985, .98, .96) * lerp(.9, 1.0, clamp(nrm.y + .8, 0.0, 1.0));
-    else if (part == 13) col = u.fur2.rgb * lerp(.92, 1.0, clamp(nrm.y + .75, 0.0, 1.0));
-    else if (part == 14) col = float3(1.0, .82, .24) * lerp(.88, 1.04, clamp(nrm.y + .7, 0.0, 1.0));
     if (part == 11 && u.p2.z < 5 && u.p3.w == 1) col = float3(.95, .75, .25) * lerp(.8, 1.05, clamp(nrm.y + .7, 0.0, 1.0));
 
     // Gently darker towards the ground, which gives light coats some volume
@@ -129,18 +116,13 @@ float4 shade(float2 at) {
 
     // Face
     if (isHead && hh > 0 && f > 0) {
-        bool mel = u.p3.z == 6;
-        if (mel) {                                                              // rosy cheeks
-            float2 bl = float2((abs(l) - .54) / .145, (uu + .23) / .095);
-            col = lerp(col, u.inner.rgb, smoothstep(1.15, .35, length(bl)) * .62);
-        }
-        float es = .245 * u.p2.w, ex = mel ? .43 : .43, ey0 = mel ? -.05 : .03;
-        float2 e = float2(abs(l) - ex, uu - ey0) / es; float fw = max(aa / u.headC.w / es * 1.1 / max(.3, abs(f)), .02);
+        float es = .245 * u.p2.w, ex = .43;
+        float2 e = float2(abs(l) - ex, uu - .03) / es; float fw = max(aa / u.headC.w / es * 1.1 / max(.3, abs(f)), .02);
         if (abs(l) < 1) {
             int mode = int(u.p1.z); float open = u.p1.w;
             if (mode == 0 && open < .25) mode = 2;
             if (mode == 0) {
-                float2 g = mel ? float2(e.x * 1.26, e.y / lerp(.4, 1.0, open) * .88) : float2(e.x, e.y / lerp(.4, 1.0, open)); float r = length(g);
+                float2 g = float2(e.x, e.y / lerp(.4, 1.0, open)); float r = length(g);
                 col = lerp(col, u.eye.rgb, cover(r - 1, fw));
                 col = lerp(col, u.pupil.rgb, cover(r - u.p3.y, fw));
                 float gl = u.p3.y > .8 ? .24 : .15;                              // a glint, on the same side in both eyes
@@ -158,19 +140,13 @@ float4 shade(float2 at) {
             }
         }
         float fa = aa / u.headC.w * 1.2;
-        if (mel && u.p2.z > 0) {                                                // My Melody sunny-yellow oval button nose
-            float2 ng = float2(l / .096, (uu + .17) / .062);
-            col = lerp(col, float3(1.0, .82, .22), cover((length(ng) - 1) * .062, fa));
-        }
         if (u.p2.x > .03) {                                                     // open mouth
-            float k = u.p2.x; float2 g = float2(l, uu + (mel ? .36 : .42));
-            float mth = max(length(g / (mel ? float2(.16, .24 * k) : float2(.20, .30 * k))) - 1, (g.y - .12 * k) / .2) * .2;
+            float k = u.p2.x; float2 g = float2(l, uu + .42);
+            float mth = max(length(g / float2(.20, .30 * k)) - 1, (g.y - .12 * k) / .2) * .2;
             col = lerp(col, float3(.66, .13, .18), cover(mth, fa));
             col = lerp(col, float3(.95, .50, .52), cover(max(mth, (length((g + float2(0, .22 * k)) / float2(.13, .12)) - 1) * .12), fa));
-            if (!mel) {
-                float tooth = max(abs(abs(l) - .09) - .035 * clamp((g.y + .02) / (.12 * k) , 0.0, 1.0), -g.y - .02);
-                col = lerp(col, ((float3)(1)), cover(max(tooth, mth), fa) * step(.4, k));
-            }
+            float tooth = max(abs(abs(l) - .09) - .035 * clamp((g.y + .02) / (.12 * k) , 0.0, 1.0), -g.y - .02);
+            col = lerp(col, ((float3)(1)), cover(max(tooth, mth), fa) * step(.4, k));
         }
         if (u.p2.y >= 0) {                                                      // loading spinner on the forehead
             float2 g = float2(l, uu - .52); float r = length(g), a = atan2(g.x, g.y) / 6.28318;
@@ -180,7 +156,7 @@ float4 shade(float2 at) {
             col = lerp(col, sc, cover(length(g - c) - .036, fa) * lerp(.15, 1.0, on * on) * step(r, .3));
         }
     }
-    if ((u.p2.z > 0 || u.p3.z == 1 || u.p3.z == 4) && u.p3.z != 6 && isHead && vF.z > -.25) { // nose, sits on the muzzle tip
+    if ((u.p2.z > 0 || u.p3.z == 1 || u.p3.z == 4) && isHead && vF.z > -.25) { // nose, sits on the muzzle tip
         float reach = u.p3.z == 1 ? 1.34 : (u.p3.z == 4 ? 1.36 : (u.p3.z == 3 ? 1.12 : .97));
         float2 c = u.headC.xy + (vF.xy * reach - vU.xy * (reach > 1.05 ? .24 : .26)) * u.headC.w;
         float2 g = (p - c) / u.headC.w; float3 nc = reach > 1.05 ? float3(.1, .07, .07) : float3(.93, .50, .55);

@@ -19,7 +19,7 @@ struct Uniforms
     public V4 p2;       // mouth, spinner (-1 = none), nose, eye size
     public V4 p3;       // shadow alpha, pupil size, animal, unused
 }
-enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, hood, gold }
+enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle }
 
 sealed class RigFrame
 {
@@ -89,13 +89,8 @@ sealed class Rig
         L = L0 * cr2 + U0 * sr; U = U0 * cr2 - L0 * sr; hs = s.head * 1.1f;
         var neckEnd = V3.Mix(pose.chest, pose.head, 0.6f);
         Add(pose.chest, cr * 0.92f, neckEnd, 13 * hs, Part.neck, 9, dorsal);
-        float R = (s.animal == Animal.melody ? 20.5f : 19f) * hs;
-        if (s.animal == Animal.melody)
-        {
-            Add(H(-1.5f, 0, 1.5f), 19.5f * hs, H(2.2f, 0, -2.5f), 17.5f * hs, Part.head, 8, U);
-            Add(H(-0.5f, 4.8f, -2.0f), 15.2f * hs, H(-0.5f, -4.8f, -2.0f), 15.2f * hs, Part.head, 8, U);
-        }
-        else Add(H(-1.5f, 0, 2), 18 * hs, H(3, 0, -3), 16 * hs, Part.head, 8, U);
+        float R = 19 * hs;
+        Add(H(-1.5f, 0, 2), 18 * hs, H(3, 0, -3), 16 * hs, Part.head, 8, U);
         bool fox = s.animal == Animal.fox;
         if (fox || s.animal == Animal.dog) Add(H(8, 0, -6), 10 * hs, H(fox ? 23 : 19, 0, -7), (fox ? 3.2f : 7) * hs, Part.muzzle, 5, U);
         if (s.animal == Animal.bear) Add(H(8, 0, -6), 9 * hs, H(15, 0, -6), 7 * hs, Part.muzzle, 3, U);
@@ -110,24 +105,6 @@ sealed class Rig
                 V3 mid = H(-3 - 18 * flop, side * 9, 12 + 22 * e), tip = H(-4 - 46 * flop, side * (11 + 6 * flop), 10 + 46 * e * (1 - flop * 0.5f));
                 Add(H(-1, side * 7, 11), 6, mid, 7.2f, Part.ear, 5, F, 0, 0.5f, side);
                 Add(mid, 7.2f, tip, 3.6f, Part.ear, 3, F, 0.5f, 1, side);
-            }
-            else if (s.animal == Animal.melody)
-            {
-                float flop = 0.08f + back * 0.60f, tuck = pose.tuck;
-                if (side < 0)
-                {   // Right ear (viewer's left): tall plush upright hooded rabbit ear
-                    V3 b0 = H(-1, -9.0f, 13.5f), mid = H(-2 - 10 * flop, -12.5f, 13.5f + 19 * e * (1 - tuck * 0.45f)), tip = H(-3 - 22 * flop, -13.0f, 13.5f + 35 * e * (1 - flop * 0.35f) * (1 - tuck * 0.55f));
-                    Add(b0, 7.0f, mid, 7.8f, Part.ear, 4.5f, F, 0, 0.5f, side);
-                    Add(mid, 7.8f, tip, 6.4f, Part.ear, 3, F, 0.5f, 1, side);
-                }
-                else
-                {   // Left ear (viewer's right): iconic arched folded/floppy hooded ear with clean silhouette separation
-                    V3 b0 = H(-1, 9.0f, 13.5f), bend = H(-1 - 8 * flop, 18.0f, 13.5f + 21 * e * (1 - tuck * 0.45f));
-                    V3 mid = H(2.5f - 10 * flop, 27.5f, 13.5f + 13 * e * (1 - tuck * 0.45f)), tip = H(6.0f - 12 * flop, 28.0f, 13.5f - 2 * e * (1 - tuck * 0.45f));
-                    Add(b0, 6.8f, bend, 7.0f, Part.ear, 4.5f, F, 0, 0.4f, side);
-                    Add(bend, 7.0f, mid, 7.1f, Part.ear, 2.5f, F, 0.4f, 0.75f, side);
-                    Add(mid, 7.1f, tip, 5.8f, Part.ear, 1.5f, F, 0.75f, 1, side);
-                }
             }
             else if (s.animal == Animal.bear) Add(H(-2, side * 12, 12), 7 * e, H(-3 - 4 * back, side * 14, 17), 7 * e, Part.ear, 2, F, side: side);
             else if (s.animal == Animal.dog)
@@ -150,10 +127,10 @@ sealed class Rig
         // Tail
         var tp = pose.hip + pose.tailBase; float el = pose.tailUp, sd = pose.tailSide;
         var tail = new List<V2> { Flat(pose.hip), Flat(tp) };
-        if (s.animal == Animal.bunny || s.animal == Animal.bear || s.animal == Animal.melody)
+        if (s.animal == Animal.bunny || s.animal == Animal.bear)
         {
             var n = pose.hip + new V3(-hr * 0.95f, 0, 4);
-            Add(n, 7 * s.tail, n + new V3(-1, 0, 1), 7 * s.tail, s.animal == Animal.bear ? Part.tail : Part.white, 1);
+            Add(n, 7 * s.tail, n + new V3(-1, 0, 1), 7 * s.tail, s.animal == Animal.bunny ? Part.white : Part.tail, 1);
         }
         else
         {
@@ -170,33 +147,6 @@ sealed class Rig
                 float w = (float)i / (n - 1), share = 7f / n * (0.55f + 0.9f * w);
                 el += pose.tailCurl * 1.16f * share; sd += (pose.tailSideCurl + pose.tailWave * sin(time * 3.2f - w * 3.4f)) * share;
             }
-        }
-
-        // My Melody's signature hood capelet and ear daisy flower
-        if (s.animal == Animal.melody)
-        {
-            V3 n = V3.Mix(pose.chest, pose.head, 0.36f), f = (pose.head - pose.chest).Unit, fw = (new V3(f.z, 0, -f.x) + new V3(0.001f, 0, 0)).Unit;
-            float r = 13.8f * max(s.chub, hs * 0.92f); var prev = n + fw * (r * 0.92f) - f * 2.2f;
-            for (int i = 1; i <= 10; i++)
-            {
-                float a = i / 10f * 2 * PI;
-                var q = n + (fw * (cos(a) * 0.92f) + new V3(0, 1, 0) * sin(a)) * r - f * (2.2f + 1.5f * max(0, -cos(a)));
-                Add(prev, 4.4f, q, 4.4f, Part.hood, 2); prev = q;
-            }
-            if (s.accessory != Accessory.collar && s.accessory != Accessory.bow)
-            {
-                V3 tc = n + fw * (r * 0.96f) - f * 4.2f;
-                foreach (float side in new[] { 1f, -1f }) Add(tc + new V3(0, side * 3.0f, -1.2f), 2.3f, tc + new V3(0, side * 3.4f, -2.0f), 2.3f, Part.white, 0);
-            }
-            V3 fn = (F * 0.44f + L * 0.64f + U * 0.63f).Unit, fc = H(-0.5f, 0, 0) + fn * (20.6f * hs);
-            V3 fu = V3.Cross(U, fn).Unit, fv = V3.Cross(fn, fu).Unit;
-            float pr = 4.6f * hs, petal = 3.2f * hs;
-            for (int i = 0; i < 5; i++)
-            {
-                float a = i / 5f * 2 * PI + 0.3f; V3 pp = fc + (fu * cos(a) + fv * sin(a)) * pr + fn * (1.3f * hs);
-                Add(pp, petal, pp + fn * 0.4f, petal, Part.white, 0);
-            }
-            V3 mid = fc + fn * (2.7f * hs); Add(mid, 3.0f * hs, mid + fn * 0.3f, 3.0f * hs, Part.gold, 0);
         }
 
         // Accessories

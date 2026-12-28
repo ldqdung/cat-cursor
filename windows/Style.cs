@@ -45,7 +45,7 @@ sealed class Style
         new Style { id = "puppy", name = "Puppy", animal = Animal.dog, pattern = Pattern.patches, fur = "FFF4E2", fur2 = "A86A3D", eye = "2A1B12", pupil = "1B110B", pupilSize = 0.9f, outline = "CDB79C", inner = "A86A3D", nose = true, accessory = Accessory.collar, accessoryColor = "3E8EDE", word = "WOOF!" },
         new Style { id = "santa", name = "Santa Paws", accessory = Accessory.santa },
         new Style { id = "frog", name = "Emoji", animal = Animal.picture, word = "RIBBIT!" },
-        new Style { id = "mymelody", name = "My Melody", animal = Animal.melody, fur = "FFFFFF", fur2 = "F68EB4", eye = "2A1A1E", pupil = "190F12", pupilSize = 0.85f, eyeSize = 0.88f, outline = "DFB7C7", inner = "FFB6C9", nose = true, accent = "FF6FA5", accessoryColor = "FF6FA5", chub = 1.12f, head = 1.14f, ears = 1.0f, word = "LA LA!" },
+        new Style { id = "mymelody", name = "My Melody", animal = Animal.melody, fur = "FFFFFF", fur2 = "F68EB4", eye = "4A2F24", pupil = "4A2F24", pupilSize = 0.85f, eyeSize = 0.88f, outline = "FAFAF7", inner = "FFB6C9", nose = true, accent = "FF6FA5", accessoryColor = "FF6FA5", chub = 1.0f, head = 1.0f, ears = 1.0f, word = "LA LA!" },
     };
     /// What people read. A style is saved with its English words, and words somebody typed are never translated.
     public string Title { get { var b = Builtins.FirstOrDefault(x => x.id == id); return b != null && b.name == name ? Lang.L("style." + id) : name; } }
@@ -87,7 +87,7 @@ sealed class Style
     static T Pick<T>(params T[] l) => l[R.Next(l.Length)];
     public static Style Surprise()
     {
-        var s = new Style { name = Pick(Lang.L("surprise.names").Split(',', '，', '、').Select(x => x.Trim()).Where(x => x != "").DefaultIfEmpty("Biscuit").ToArray()), animal = Pick(Animal.cat, Animal.cat, Animal.cat, Animal.fox, Animal.bunny, Animal.bear, Animal.dog, Animal.melody) };
+        var s = new Style { name = Pick(Lang.L("surprise.names").Split(',', '，', '、').Select(x => x.Trim()).Where(x => x != "").DefaultIfEmpty("Biscuit").ToArray()), animal = Pick(Animal.cat, Animal.cat, Animal.cat, Animal.fox, Animal.bunny, Animal.bear, Animal.dog) };
         s.word = Word(s.animal); s.pattern = (Pattern)R.Next(6);
         double h = In(0, 1); bool dark = R.Next(2) == 0;
         s.fur = Hsb(h, In(0.15, 0.7), dark ? In(0.1, 0.35) : In(0.75, 1));

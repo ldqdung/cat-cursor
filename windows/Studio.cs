@@ -249,8 +249,10 @@ sealed class Studio : Window
     void Fill()
     {
         var s = model.Current;
-        bool pic = s.animal == Animal.picture; int open = pic && tab > 0 && tab < 4 ? 0 : tab; card.Background = Toy.B(Toy.Card(model));
-        for (int i = 0; i < tabs.Length; i++) { var b = (Border)tabs[i].Content; b.Background = Toy.B(i == open ? Toy.Accent(model) : Toy.Card(model)); b.Child.InvalidateVisual(); tabs[i].Visibility = pic && i > 0 && i < 4 ? Visibility.Collapsed : Visibility.Visible; AutomationProperties.SetName(tabs[i], L(Names[i, 0])); AutomationProperties.SetItemStatus(tabs[i], i == open ? L("state.on") : ""); }
+        bool pic = s.animal == Animal.picture, mel = s.animal == Animal.melody;
+        bool HideTab(int i) => pic ? (i > 0 && i < 4) : mel && (i == 1 || i == 3);
+        int open = HideTab(tab) ? 0 : tab; card.Background = Toy.B(Toy.Card(model));
+        for (int i = 0; i < tabs.Length; i++) { var b = (Border)tabs[i].Content; b.Background = Toy.B(i == open ? Toy.Accent(model) : Toy.Card(model)); b.Child.InvalidateVisual(); tabs[i].Visibility = HideTab(i) ? Visibility.Collapsed : Visibility.Visible; AutomationProperties.SetName(tabs[i], L(Names[i, 0])); AutomationProperties.SetItemStatus(tabs[i], i == open ? L("state.on") : ""); }
         string need = open == 5 ? "cursor " + model.set.look : $"{open} {model.set.look} {s.animal} {s.pattern == Pattern.solid} {s.accessory == Accessory.none}";
         if (need != form)
         {
@@ -332,20 +334,22 @@ sealed class Studio : Window
                 var b = Pill("edit.ownPicture", ChoosePicture, false); b.HorizontalAlignment = HorizontalAlignment.Left; b.Background = Toy.B("000000", 0.08); side.Children.Add(b); return;
             }
             Pick(L("edit.pattern"), Skin.PatternLabels, x => (int)x.pattern, (x, i) => x.pattern = (Pattern)i);
+            if (s.animal == Animal.melody) return;
             Tint(L("edit.mainColour"), x => x.fur, (x, v) => x.fur = v);
-            if (s.pattern != Pattern.solid || s.animal == Animal.bear || s.animal == Animal.melody) Tint(L("edit.secondColour"), x => x.fur2, (x, v) => x.fur2 = v);
+            if (s.pattern != Pattern.solid || s.animal == Animal.bear) Tint(L("edit.secondColour"), x => x.fur2, (x, v) => x.fur2 = v);
             Tint(L("edit.insideEars"), x => x.inner, (x, v) => x.inner = v);
         }
         else if (open == 1)
         {
             Slide(L("edit.eyeSize"), "eyeSize", 0.6, 1.4, x => x.eyeSize, (x, v) => x.eyeSize = (float)v); Slide(L("edit.pupilSize"), "pupilSize", 0.3, 0.95, x => x.pupilSize, (x, v) => x.pupilSize = (float)v);
             Tint(L("edit.eyes"), x => x.eye, (x, v) => x.eye = v); Tint(L("edit.pupils"), x => x.pupil, (x, v) => x.pupil = v);
-            if (s.animal == Animal.cat || s.animal == Animal.bunny || s.animal == Animal.bear || s.animal == Animal.melody) Check(L("edit.nose"), () => model.Current.nose, v => model.Edit(x => x.nose = v));
+            if (s.animal == Animal.cat || s.animal == Animal.bunny || s.animal == Animal.bear) Check(L("edit.nose"), () => model.Current.nose, v => model.Edit(x => x.nose = v));
         }
         else if (open == 2)
         {
             Slide(L("edit.body"), "body", 0.8, 1.35, x => x.chub, (x, v) => x.chub = (float)v); Slide(L("edit.head"), "head", 0.8, 1.25, x => x.head, (x, v) => x.head = (float)v);
-            Slide(L("edit.ears"), "ears", 0.5, 1.5, x => x.ears, (x, v) => x.ears = (float)v); Slide(L("edit.tail"), "tail", 0.4, 1.3, x => x.tail, (x, v) => x.tail = (float)v);
+            Slide(L("edit.ears"), "ears", 0.5, 1.5, x => x.ears, (x, v) => x.ears = (float)v);
+            if (s.animal != Animal.melody) Slide(L("edit.tail"), "tail", 0.4, 1.3, x => x.tail, (x, v) => x.tail = (float)v);
             if (s.animal != Animal.bunny && s.animal != Animal.bear && s.animal != Animal.melody) Slide(L("edit.fluff"), "fluff", 0.8, 3, x => x.fluff, (x, v) => x.fluff = (float)v);
         }
         else if (open == 3)

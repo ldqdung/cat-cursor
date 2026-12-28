@@ -13,9 +13,19 @@ static class Still
     /// Draws the character as it is right now. (ox, oy) is the canvas point at the bottom left corner of the picture.
     public static void Live(Surface to, Animator a, Style s, float scale, float ox = 0, float oy = 0, bool bones = false)
     {
-        bool pic = s.animal == Animal.picture;
-        var f = Rig.Build(a.pose, s, a.heading + a.spin, a.eyes, a.act == Act.loading ? M.frac(a.time * 1.1f) : -1, a.time);
-        if (pic) to.Clear(); else Renderer.Shared.Draw(f, to, scale, ox, oy);
+        bool pic = s.animal == Animal.picture, mel = s.animal == Animal.melody;
+        RigFrame f;
+        if (mel)
+        {
+            var mf = MeloAnim.Build(a, s, a.heading + a.spin);
+            f = mf.rig;
+            Renderer.Shared.DrawMelo(mf, to, scale, ox, oy);
+        }
+        else
+        {
+            f = Rig.Build(a.pose, s, a.heading + a.spin, a.eyes, a.act == Act.loading ? M.frac(a.time * 1.1f) : -1, a.time);
+            if (pic) to.Clear(); else Renderer.Shared.Draw(f, to, scale, ox, oy);
+        }
         if (!pic && !bones && !Effects.Active(a)) return;
         using (var g = Graphics.FromImage(to.bmp)) { Effects.Setup(g, to.h, scale, ox, oy); if (pic) Sticker.Draw(g, a, s); Effects.Draw(g, a, f, s, bones && !pic); }
     }
@@ -32,6 +42,12 @@ static class Still
                 to.Clear();
                 using (var g = Graphics.FromImage(to.bmp)) { Effects.Setup(g, h, scale, r.X, r.Y); Sticker.Put(g, s, 60, 46, 120, 120); }
             }
+            else if (s.animal == Animal.melody)
+            {
+                var mf = MeloAnim.Build(a, s, heading + a.spin, shadow, iconPose: tweak != null);
+                Renderer.Shared.DrawMelo(mf, to, scale, r.X, r.Y);
+                using (var g = Graphics.FromImage(to.bmp)) { Effects.Setup(g, h, scale, r.X, r.Y); Effects.Draw(g, a, mf.rig, s, bones); }
+            }
             else
             {
                 var f = Rig.Build(tweak == null ? a.pose : tweak(a.pose), s, heading + a.spin, a.eyes, act == Act.loading ? M.frac(t) : -1, t, shadow);
@@ -45,8 +61,9 @@ static class Still
     /// Just the head, for the taskbar corner icon.
     public static Bitmap Head(Style s, int px)
     {
-        float side = s.animal == Animal.bunny || s.animal == Animal.melody ? 106 : 78;
         if (s.animal == Animal.picture) { var b = new Bitmap(px, px, PixelFormat.Format32bppPArgb); using (var g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; Sticker.Use(s, img => g.DrawImage(img, 0, 0, px, px)); } return b; }
+        if (s.animal == Animal.melody) return Image(s, Act.idle, 0, -1.72f, px / 104f + 0.0001f, new RectangleF(120 - 52, 74, 104, 104), 0, false, p => p);
+        float side = s.animal == Animal.bunny ? 106 : 78;
         return Image(s, Act.sit, 0, -1.75f, px / side + 0.0001f, new RectangleF(120 - side / 2, 92, side, side), 0, false, p => { p.headPitch = 0.3f; p.headRoll = 0.1f; p.eyeOpen = 1; p.earBack = 0; return p; });
     }
 
@@ -58,7 +75,13 @@ static class Still
         {
             g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.Half; g.FillEllipse(gold, 0, 0, px, px);
             if (s.animal == Animal.picture) { Sticker.Use(s, img => g.DrawImage(img, px * 0.12f, px * 0.12f, px * 0.76f, px * 0.76f)); return b; }
-            float side = s.animal == Animal.bunny || s.animal == Animal.melody ? 124 : 96, y = s.animal == Animal.bunny || s.animal == Animal.melody ? 78 : 74;
+            if (s.animal == Animal.melody)
+            {
+                using (var i = Image(s, Act.idle, 0, -1.72f, px / 114f + 0.0001f, new RectangleF(120 - 57, 68, 114, 114), 0, false, p => p))
+                using (var q = new TextureBrush(i)) g.FillEllipse(q, 0, 0, px, px);
+                return b;
+            }
+            float side = s.animal == Animal.bunny ? 124 : 96, y = s.animal == Animal.bunny ? 78 : 74;
             using (var i = Image(s, Act.sit, 0, -1.75f, px / side + 0.0001f, new RectangleF(120 - side / 2, y, side, side), 0, false, p => { p.headPitch = 0.3f; p.headRoll = 0.1f; p.eyeOpen = 1; p.earBack = 0; p.tailSide = 0; p.tailUp = 0; return p; }))
             using (var q = new TextureBrush(i)) g.FillEllipse(q, 0, 0, px, px);
         }
@@ -75,7 +98,13 @@ static class Still
             path.AddArc(m, m, r, r, 180, 90); path.AddArc(m + w - r, m, r, r, 270, 90); path.AddArc(m + w - r, m + w - r, r, r, 0, 90); path.AddArc(m, m + w - r, r, r, 90, 90); path.CloseFigure();
             using (var q = new LinearGradientBrush(new PointF(0, 0), new PointF(0, px), Style.Rgb(Model.Red ? "DE5F76" : "F3CB57"), Style.Rgb(Model.Red ? "A92C46" : "DDA526"))) g.FillPath(q, path);
             if (s.animal == Animal.picture) { Sticker.Use(s, img => g.DrawImage(img, px * 0.13f, px * 0.13f, px * 0.74f, px * 0.74f)); return b; }
-            float side = s.animal == Animal.bunny || s.animal == Animal.melody ? 132 : 95;
+            if (s.animal == Animal.melody)
+            {
+                using (var i = Image(s, Act.idle, 0, -1.75f, px / 118f + 0.0001f, new RectangleF(120 - 59, 66, 118, 118), 0, false, p => p))
+                using (var q = new TextureBrush(i)) g.FillPath(q, path);
+                return b;
+            }
+            float side = s.animal == Animal.bunny ? 132 : 95;
             using (var i = Image(s, Act.sit, 0, -1.85f, px / side + 0.0001f, new RectangleF(120 - side / 2, 80, side, side), 0, false, p => { p.headRoll = 0.1f; p.headPitch = 0.3f; p.tailSide = 0; p.tailUp = 0; p.eyeOpen = 1; p.earBack = 0; return p; }))
             using (var q = new TextureBrush(i)) g.FillPath(q, path);
         }
@@ -115,9 +144,13 @@ static class Still
             for (int k = 0; k < 8; k++) Put(Image(B[k + 2], new[] { Act.sit, Act.sleep, Act.meow, Act.run }[k % 4], k % 4 == 2 ? 0.3f : 1.5f, scale: 1, bones: k == 7), k, 12);
             if (B.Length > 12)
             {
-                var mel = B[12];
-                var showcase = new (Act a, float t, float h)[] { (Act.idle, 0, -2.3f), (Act.idle, 0, -1.57f), (Act.idle, 0, -0.8f), (Act.walk, 0.2f, -2.1f), (Act.run, 0.15f, -0.7f), (Act.sit, 0, -1.8f), (Act.meow, 0.45f, -2.1f), (Act.sleep, 2.2f, -2.2f) };
-                for (int k = 0; k < showcase.Length; k++) Put(Image(mel, showcase[k].a, showcase[k].t, showcase[k].h, scale: 1), k, 13);
+                var showcase = new (Act a, float t, float h, Pattern p)[] {
+                    (Act.idle, 0, -2.2f, Pattern.solid), (Act.idle, 0, -1.57f, Pattern.tuxedo),
+                    (Act.walk, 0.2f, -2.1f, Pattern.tabby), (Act.run, 0.15f, -0.7f, Pattern.patches),
+                    (Act.sit, 0, -1.8f, Pattern.spots), (Act.meow, 0.45f, -1.9f, Pattern.solid),
+                    (Act.fall, 1.4f, -1.8f, Pattern.points), (Act.sleep, 2.2f, -2.1f, Pattern.solid)
+                };
+                for (int k = 0; k < showcase.Length; k++) { var c = B[12].Copy(); c.pattern = showcase[k].p; Put(Image(c, showcase[k].a, showcase[k].t, showcase[k].h, scale: 1), k, 13); }
             }
             sheet.Save(path, ImageFormat.Png);
         }
