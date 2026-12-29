@@ -53,13 +53,16 @@ sealed class MeloFrame
     public BoneRows[] bones = new BoneRows[32];
     public int headTex, faceTex, blinkSlot;
     public float heading, squash, lift, rollX, rollY, modelScale, outlineW, shadowAlpha, shadowScale, shadowX, shadowY;
-    public V4 outline;
+    public V4 outline, colFur, colHood, colAcc;
     public RigFrame rig = new RigFrame();
 }
 
 /// Drives My Melody's 31-joint skeleton & 5 facial expression sheets across all 17 Cat Cursor moves and 4 toys.
 static class MeloAnim
 {
+    // Base hood colours matching head_00..05.png (pink, coral, red, mint, blue, lavender)
+    public static readonly string[] HoodHex = { "FCA8C5", "FD9285", "FC6B75", "93F1FE", "5F99F3", "AF91E7" };
+
     struct Mat3
     {
         public float m00, m01, m02, m10, m11, m12, m20, m21, m22;
@@ -218,10 +221,20 @@ static class MeloAnim
             }
             case Act.drag:
             {
-                faceTex = 4; float sw = sin(w);
-                rot[MeloAsset.JLArm] = new V3(-1.35f, 0.15f, -0.15f); rot[MeloAsset.JRArm] = new V3(-1.35f, -0.15f, 0.15f);
-                rot[MeloAsset.JLUpLeg] = new V3(-sw * 0.55f + 0.2f, 0, 0); rot[MeloAsset.JRUpLeg] = new V3(sw * 0.55f + 0.2f, 0, 0);
-                rot[MeloAsset.JSpine] = new V3(-0.18f, 0, 0); rot[MeloAsset.JHead] = new V3(-0.12f, 0, 0);
+                faceTex = 4; float sw = sin(w), tug = sin(w * 2) * 0.07f;
+                rot[MeloAsset.JRoot] = new V3(0.22f + tug * 0.5f, 0, 0);
+                rot[MeloAsset.JSpine] = new V3(0.62f + tug, -sw * 0.07f, 0);
+                rot[MeloAsset.JHead] = new V3(-0.78f - tug * 0.6f, headYaw * 0.5f, sw * 0.04f);
+                rot[MeloAsset.JLShoulder] = new V3(0, -0.25f, -0.05f);
+                rot[MeloAsset.JRShoulder] = new V3(0,  0.25f,  0.05f);
+                rot[MeloAsset.JLArm] = new V3(0, -1.18f - sw * 0.10f, -0.22f - tug * 0.4f);
+                rot[MeloAsset.JRArm] = new V3(0,  1.18f + sw * 0.10f,  0.22f + tug * 0.4f);
+                rot[MeloAsset.JLForeArm] = new V3(0, -0.18f, -0.05f);
+                rot[MeloAsset.JRForeArm] = new V3(0,  0.18f,  0.05f);
+                rot[MeloAsset.JLUpLeg] = new V3(0.12f - sw * 0.48f, 0, 0); rot[MeloAsset.JLLeg] = new V3(0.32f + max(0, sw) * 0.30f, 0, 0);
+                rot[MeloAsset.JRUpLeg] = new V3(0.12f + sw * 0.48f, 0, 0); rot[MeloAsset.JRLeg] = new V3(0.32f + max(0, -sw) * 0.30f, 0, 0);
+                rot[MeloAsset.JLEar1].x += 0.20f + tug; rot[MeloAsset.JREar1].x += 0.18f + tug;
+                rootOff.y = -0.45f;
                 break;
             }
             case Act.meow:
@@ -323,11 +336,20 @@ static class MeloAnim
 
         // Forward kinematics in Y-up model space
         var wr = new Mat3[nj]; var wt = new V3[nj];
+        int pat = ((int)s.pattern % 6 + 6) % 6;
+        bool customFur = !string.Equals(s.fur, "FFFFFF", StringComparison.OrdinalIgnoreCase);
+        bool customHood = !string.Equals(s.fur2, HoodHex[pat], StringComparison.OrdinalIgnoreCase);
+        bool customAcc = !string.Equals(s.inner, "FFFFFF", StringComparison.OrdinalIgnoreCase);
+        bool useShaderHead = customHood || (customAcc && pat >= 3);
+        var vf = Style.Vec(s.fur); var vh = Style.Vec(s.fur2); var va = Style.Vec(s.inner);
         var outF = new MeloFrame
         {
-            headTex = ((int)s.pattern % 6 + 6) % 6, faceTex = faceTex, blinkSlot = blink,
+            headTex = useShaderHead ? 0 : pat, faceTex = faceTex, blinkSlot = blink,
             heading = heading, squash = squash, lift = lift, rollX = rollX, rollY = rollY,
             modelScale = 5.2f, outlineW = 3.2f * s.outlineWidth, outline = Style.Vec(s.outline),
+            colFur = new V4(vf.x, vf.y, vf.z, customFur ? 1 : 0),
+            colHood = new V4(vh.x, vh.y, vh.z, useShaderHead ? 1 : 0),
+            colAcc = new V4(va.x, va.y, va.z, customAcc ? 1 : 0),
             shadowAlpha = 0.17f * shadow, shadowScale = max(0.45f, 1 - lift / 95f) * chub
         };
 
@@ -393,7 +415,7 @@ sealed unsafe class MeloGpu
     [StructLayout(LayoutKind.Sequential)] struct BlendDesc { public int a2c, indep; public RtBlend r0, r1, r2, r3, r4, r5, r6, r7; }
     [StructLayout(LayoutKind.Sequential)] struct SampDesc { public int filter, u, v, w; public float mipBias; public uint aniso; public int cmp; public float b0, b1, b2, b3, minLod, maxLod; }
     [StructLayout(LayoutKind.Sequential)] struct Viewport { public float x, y, w, h, min, max; }
-    [StructLayout(LayoutKind.Sequential)] struct MeshCB { public V4 view, view2, xform, roll; }
+    [StructLayout(LayoutKind.Sequential)] struct MeshCB { public V4 view, view2, xform, roll, colFur, colHood, colAcc; }
     [StructLayout(LayoutKind.Sequential)] struct PostCB { public V4 view, size, outline, shadow; }
 
     sealed class LayerBuf { public int w, h; public IntPtr colTex, colRtv, colSrv, depTex, depDsv; public long used; }
@@ -569,7 +591,8 @@ sealed unsafe class MeloGpu
             view = new V4(scale * 2, sh, ox, oy),
             view2 = new V4(sw, 0, 0, f.modelScale),
             xform = new V4(cos(f.heading), sin(f.heading), f.squash, f.lift),
-            roll = new V4(cos(f.rollX), sin(f.rollX), cos(f.rollY), sin(f.rollY))
+            roll = new V4(cos(f.rollX), sin(f.rollX), cos(f.rollY), sin(f.rollY)),
+            colFur = f.colFur, colHood = f.colHood, colAcc = f.colAcc
         };
 
         var srvList = new[] { texBody, texHead[f.headTex], texFace[f.faceTex] };
@@ -577,7 +600,7 @@ sealed unsafe class MeloGpu
         for (int i = 0; i < 3; i++)
         {
             mcb.view2.y = i == 2 ? f.blinkSlot * 0.25f : 0;
-            mcb.view2.z = i == 2 ? 1 : 0;
+            mcb.view2.z = i;
             upd(ctx, cbMesh, 0, IntPtr.Zero, &mcb, 0, 0);
             setBlend(ctx, i == 2 ? bsPremul : IntPtr.Zero, null, 0xFFFFFFFF);
             IntPtr srv = srvList[i]; setSrv(ctx, 0, 1, &srv);

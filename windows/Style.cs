@@ -45,7 +45,7 @@ sealed class Style
         new Style { id = "puppy", name = "Puppy", animal = Animal.dog, pattern = Pattern.patches, fur = "FFF4E2", fur2 = "A86A3D", eye = "2A1B12", pupil = "1B110B", pupilSize = 0.9f, outline = "CDB79C", inner = "A86A3D", nose = true, accessory = Accessory.collar, accessoryColor = "3E8EDE", word = "WOOF!" },
         new Style { id = "santa", name = "Santa Paws", accessory = Accessory.santa },
         new Style { id = "frog", name = "Emoji", animal = Animal.picture, word = "RIBBIT!" },
-        new Style { id = "mymelody", name = "My Melody", animal = Animal.melody, fur = "FFFFFF", fur2 = "F68EB4", eye = "4A2F24", pupil = "4A2F24", pupilSize = 0.85f, eyeSize = 0.88f, outline = "FAFAF7", inner = "FFB6C9", nose = true, accent = "FF6FA5", accessoryColor = "FF6FA5", chub = 1.0f, head = 1.0f, ears = 1.0f, word = "LA LA!" },
+        new Style { id = "mymelody", name = "My Melody", animal = Animal.melody, fur = "FFFFFF", fur2 = "FCA8C5", eye = "4A2F24", pupil = "4A2F24", pupilSize = 0.85f, eyeSize = 0.88f, outline = "FAFAF7", inner = "FFFFFF", nose = true, accent = "FF6FA5", accessoryColor = "FF6FA5", chub = 1.0f, head = 1.0f, ears = 1.0f, word = "LA LA!" },
     };
     /// What people read. A style is saved with its English words, and words somebody typed are never translated.
     public string Title { get { var b = Builtins.FirstOrDefault(x => x.id == id); return b != null && b.name == name ? Lang.L("style." + id) : name; } }

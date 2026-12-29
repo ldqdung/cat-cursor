@@ -156,7 +156,7 @@ sealed class Yarn
         public Action grab, away; public Ball() : base(true) { }
         protected override void WndProc(ref Message m) { if (m.Msg == 0x201) grab(); else if (m.Msg == 0x204) { away(); return; } base.WndProc(ref m); }
     }
-    Ball win; double x, y, vx, vy, spin, lx, ly, S = 1; bool grabbed, gone, red;
+    Ball win; double x, y, vx, vy, spin, lx, ly, S = 1; bool grabbed, gone; string yarnCol;
     const double R = 17;
     public bool Present => win != null;
     public bool Moving => win != null && (grabbed || M.hypot(vx, vy) > 3);
@@ -190,13 +190,13 @@ sealed class Yarn
             if (x < b.l + r) { x = b.l + r; vx = Math.Abs(vx) * 0.7; } if (x > b.r - r) { x = b.r - r; vx = -Math.Abs(vx) * 0.7; }
             if (y < b.t + r) { y = b.t + r; vy = Math.Abs(vy) * 0.7; } if (y > b.b - r) { y = b.b - r; vy = -Math.Abs(vy) * 0.7; }
         }
-        if (Moving || was || red != Model.Red) Paint();
+        if (Moving || was || yarnCol != Toys.YarnColor) Paint();
     }
     void Paint()
     {
-        red = Model.Red; int n = (int)(64 * S); var c = win.Canvas(n, n); c.Clear();
-        using (var g = Graphics.FromImage(c.bmp)) using (var gold = new SolidBrush(Style.Rgb(red ? "C23A54" : "E5B437"))) using (var ground = new SolidBrush(Color.FromArgb(36, 0, 0, 0)))
-        using (var white = new Pen(Color.White, 4.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) using (var thread = new Pen(gold, 2) { StartCap = LineCap.Round, EndCap = LineCap.Round }) using (var dark = new Pen(Style.Rgb(red ? "8E2239" : "B98A1E"), 1.1f)) using (var clip = new GraphicsPath())
+        yarnCol = Toys.YarnColor; int n = (int)(64 * S); var c = win.Canvas(n, n); c.Clear();
+        using (var g = Graphics.FromImage(c.bmp)) using (var gold = new SolidBrush(Style.Rgb(yarnCol))) using (var ground = new SolidBrush(Color.FromArgb(36, 0, 0, 0)))
+        using (var white = new Pen(Color.White, 4.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) using (var thread = new Pen(gold, 2) { StartCap = LineCap.Round, EndCap = LineCap.Round }) using (var dark = new Pen(Style.Rgb(Toys.Shift(yarnCol, 0.72f)), 1.1f)) using (var clip = new GraphicsPath())
         {
             Effects.Setup(g, n, (float)S); const float r = 16;
             g.FillEllipse(ground, 20, 11, 34, 11);

@@ -144,13 +144,24 @@ static class Still
             for (int k = 0; k < 8; k++) Put(Image(B[k + 2], new[] { Act.sit, Act.sleep, Act.meow, Act.run }[k % 4], k % 4 == 2 ? 0.3f : 1.5f, scale: 1, bones: k == 7), k, 12);
             if (B.Length > 12)
             {
-                var showcase = new (Act a, float t, float h, Pattern p)[] {
-                    (Act.idle, 0, -2.2f, Pattern.solid), (Act.idle, 0, -1.57f, Pattern.tuxedo),
-                    (Act.walk, 0.2f, -2.1f, Pattern.tabby), (Act.run, 0.15f, -0.7f, Pattern.patches),
-                    (Act.sit, 0, -1.8f, Pattern.spots), (Act.meow, 0.45f, -1.9f, Pattern.solid),
-                    (Act.fall, 1.4f, -1.8f, Pattern.points), (Act.sleep, 2.2f, -2.1f, Pattern.solid)
+                var showcase = new (Act a, float t, float h, Pattern p, string hood, string fur, string flower)[] {
+                    (Act.idle, 0, -2.2f, Pattern.solid, null, null, null),
+                    (Act.idle, 0, -1.57f, Pattern.tuxedo, null, null, null),
+                    (Act.walk, 0.2f, -2.1f, Pattern.tabby, null, null, null),
+                    (Act.run, 0.15f, -0.7f, Pattern.patches, null, null, null),
+                    (Act.sit, 0, -1.8f, Pattern.spots, null, null, null),
+                    (Act.meow, 0.45f, -1.9f, Pattern.solid, "1D1A24", "FFFFFF", "FF82B8"),
+                    (Act.fall, 1.4f, -1.8f, Pattern.points, null, null, null),
+                    (Act.sleep, 2.2f, -2.1f, Pattern.solid, "F3CB57", "FFF1DE", "F2A0B5")
                 };
-                for (int k = 0; k < showcase.Length; k++) { var c = B[12].Copy(); c.pattern = showcase[k].p; Put(Image(c, showcase[k].a, showcase[k].t, showcase[k].h, scale: 1), k, 13); }
+                for (int k = 0; k < showcase.Length; k++)
+                {
+                    var sc = showcase[k]; var c = B[12].Copy(); c.pattern = sc.p;
+                    c.fur2 = sc.hood ?? MeloAnim.HoodHex[(int)sc.p];
+                    if (sc.fur != null) c.fur = sc.fur;
+                    if (sc.flower != null) c.inner = sc.flower;
+                    Put(Image(c, sc.a, sc.t, sc.h, scale: 1), k, 13);
+                }
             }
             sheet.Save(path, ImageFormat.Png);
         }

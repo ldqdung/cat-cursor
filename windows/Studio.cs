@@ -180,6 +180,7 @@ sealed class Studio : Window
         Try(() => { System.IO.File.WriteAllText(d.FileName, Lang.Template()); System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + d.FileName + "\""); Tell(L("language.created")); });
     }
     void Play(Act a) { act = a; Colours(); if (a == Act.play) anim.toys = Toys.Read(model.set.toy); anim.play(a, true); }
+    void PlayToy(Plaything p) { act = Act.play; Colours(); anim.toys = p; anim.play(Act.play, true); }
     /// The chosen design colours the whole window.
     void Colours()
     {
@@ -253,7 +254,7 @@ sealed class Studio : Window
         bool HideTab(int i) => pic ? (i > 0 && i < 4) : mel && (i == 1 || i == 3);
         int open = HideTab(tab) ? 0 : tab; card.Background = Toy.B(Toy.Card(model));
         for (int i = 0; i < tabs.Length; i++) { var b = (Border)tabs[i].Content; b.Background = Toy.B(i == open ? Toy.Accent(model) : Toy.Card(model)); b.Child.InvalidateVisual(); tabs[i].Visibility = HideTab(i) ? Visibility.Collapsed : Visibility.Visible; AutomationProperties.SetName(tabs[i], L(Names[i, 0])); AutomationProperties.SetItemStatus(tabs[i], i == open ? L("state.on") : ""); }
-        string need = open == 5 ? "cursor " + model.set.look : $"{open} {model.set.look} {s.animal} {s.pattern == Pattern.solid} {s.accessory == Accessory.none}";
+        string need = open == 5 ? "cursor " + model.set.look + " " + model.set.toy : $"{open} {model.set.look} {s.animal} {s.pattern == Pattern.solid} {s.accessory == Accessory.none}";
         if (need != form)
         {
             string was = Keyboard.FocusedElement is FrameworkElement k && side.IsAncestorOf(k) ? AutomationProperties.GetName(k) : ""; form = need; side.Children.Clear(); updates.Clear();
@@ -298,19 +299,35 @@ sealed class Studio : Window
         updates.Add(s => { if (Math.Abs(b.Value - get(s)) > 1e-4) b.Value = get(s); b.InvalidateVisual(); }); Row(t, b); return b;
     }
     /// Ready-made colours, and a dialog for any other one.
-    static readonly string[] Paints = { "050505", "FFFFFF", "8A5A3C", "F08A2C", "F3CB57", "D8382E", "F2A0B5", "8E4FD0", "3E86D0" };
-    void Tint(string t, Func<Style, string> get, Action<Style, string> put)
+    static readonly string[] Paints = {
+        "050505", "FFFFFF", "8A5A3C", "F08A2C", "F3CB57", "D8382E", "F2A0B5", "8E4FD0", "3E86D0",
+        "F295BE", "F4A4BF", "F8C9E6", "FEC3E7", "E36AA5", "FCFD9E", "FFFFCC", "FCEF91", "FFFFE0"
+    };
+    void Tint(string t, Func<Style, string> get, Action<Style, string> put) => Tint(t, () => get(model.Current), h => model.Edit(s => put(s, h)));
+    void Tint(string t, Func<string> get, Action<string> put, Func<bool> isDef = null, Action reset = null)
     {
-        var line = new StackPanel { Orientation = Orientation.Horizontal }; var dots = new List<Tuple<Button, Pic, string>>();
-        var ring = new Pic(27, 27, (g, z) => { for (int i = 0; i < 24; i++) { double a = i * Math.PI / 12, b = a + 0.3; g.DrawGeometry(Hue(i * 15), null, Toy.Shape(new Point(13.5, 13.5), true, c => { c.LineTo(new Point(13.5 + 13.5 * Math.Sin(a), 13.5 - 13.5 * Math.Cos(a)), true, true); c.LineTo(new Point(13.5 + 13.5 * Math.Sin(b), 13.5 - 13.5 * Math.Cos(b)), true, true); })); } g.DrawEllipse(Toy.B(get(model.Current)), new Pen(Brushes.White, 1.5), new Point(13.5, 13.5), 8.5, 8.5); });
-        var any = Bare(ring, () => { using (var d = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = Skin.Rgb(get(model.Current)) }) if (d.ShowDialog(new Owner(this)) == System.Windows.Forms.DialogResult.OK) { string h = Skin.Hex(d.Color.R, d.Color.G, d.Color.B); model.Edit(s => put(s, h)); } });
-        any.ToolTip = L("edit.anyColour"); AutomationProperties.SetName(any, t + ": " + L("edit.anyColour")); line.Children.Add(any);
+        var line = new WrapPanel { Orientation = Orientation.Horizontal }; var dots = new List<Tuple<Button, Pic, string>>();
+        var ring = new Pic(27, 27, (g, z) => { for (int i = 0; i < 24; i++) { double a = i * Math.PI / 12, b = a + 0.3; g.DrawGeometry(Hue(i * 15), null, Toy.Shape(new Point(13.5, 13.5), true, c => { c.LineTo(new Point(13.5 + 13.5 * Math.Sin(a), 13.5 - 13.5 * Math.Cos(a)), true, true); c.LineTo(new Point(13.5 + 13.5 * Math.Sin(b), 13.5 - 13.5 * Math.Cos(b)), true, true); })); } g.DrawEllipse(Toy.B(get()), new Pen(Brushes.White, 1.5), new Point(13.5, 13.5), 8.5, 8.5); });
+        var any = Bare(ring, () => { using (var d = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = Skin.Rgb(get()) }) if (d.ShowDialog(new Owner(this)) == System.Windows.Forms.DialogResult.OK) put(Skin.Hex(d.Color.R, d.Color.G, d.Color.B)); });
+        any.Margin = new Thickness(0, 0, 2.5, 4); any.ToolTip = L("edit.anyColour"); AutomationProperties.SetName(any, t + ": " + L("edit.anyColour")); line.Children.Add(any);
         foreach (var h in Paints)
         {
-            var p = new Pic(27, 27, (g, z) => { var m = new Point(13.5, 13.5); if (Toy.Yarn(model)) Toy.Ball(g, 13.5, 13.5, 11, h, 0); else g.DrawEllipse(Toy.B(h), new Pen(Toy.B("000000", 0.18), 1), m, 11, 11); if (string.Equals(get(model.Current), h, StringComparison.OrdinalIgnoreCase)) g.DrawEllipse(null, new Pen(Toy.B("111111"), 2), m, 12.5, 12.5); });
-            var b = Bare(p, () => model.Edit(s => put(s, h))); b.Tag = "tile"; b.Margin = new Thickness(2.5, 0, 0, 0); AutomationProperties.SetName(b, t + " #" + h); line.Children.Add(b); dots.Add(Tuple.Create(b, p, h));
+            var p = new Pic(27, 27, (g, z) => { var m = new Point(13.5, 13.5); if (Toy.Yarn(model)) Toy.Ball(g, 13.5, 13.5, 11, h, 0); else g.DrawEllipse(Toy.B(h), new Pen(Toy.B("000000", 0.18), 1), m, 11, 11); if ((isDef == null || !isDef()) && string.Equals(get(), h, StringComparison.OrdinalIgnoreCase)) g.DrawEllipse(null, new Pen(Toy.B("111111"), 2), m, 12.5, 12.5); });
+            var b = Bare(p, () => put(h)); b.Tag = "tile"; b.Margin = new Thickness(0, 0, 2.5, 4); AutomationProperties.SetName(b, t + " #" + h); line.Children.Add(b); dots.Add(Tuple.Create(b, p, h));
         }
-        updates.Add(s => { ring.InvalidateVisual(); foreach (var d in dots) { d.Item2.InvalidateVisual(); AutomationProperties.SetItemStatus(d.Item1, string.Equals(get(s), d.Item3, StringComparison.OrdinalIgnoreCase) ? L("state.on") : ""); } }); Row(t, line);
+        Button rb = null;
+        if (reset != null)
+        {
+            var hdr = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            rb = Bare(new Border { CornerRadius = new CornerRadius(10), Background = Toy.B("000000", 0.08), Padding = new Thickness(9, 2, 9, 3), Child = new TextBlock { Text = L("toy.default"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Dark } }, reset);
+            rb.Tag = "tile"; rb.VerticalAlignment = VerticalAlignment.Center; AutomationProperties.SetName(rb, t + ": " + L("toy.default"));
+            DockPanel.SetDock(rb, Dock.Right); hdr.Children.Add(rb);
+            var l = Toy.Name(t); l.VerticalAlignment = VerticalAlignment.Center; hdr.Children.Add(l);
+            AutomationProperties.SetName(line, t); side.Children.Add(hdr); side.Children.Add(line);
+        }
+        else Row(t, line);
+        updates.Add(s => { ring.InvalidateVisual(); if (rb != null) { bool d0 = isDef != null && isDef(); rb.IsEnabled = !d0; rb.Opacity = d0 ? 0.4 : 1; } foreach (var d in dots) { d.Item2.InvalidateVisual(); AutomationProperties.SetItemStatus(d.Item1, (isDef == null || !isDef()) && string.Equals(get(), d.Item3, StringComparison.OrdinalIgnoreCase) ? L("state.on") : ""); } });
+        line.Margin = new Thickness(0, 0, -2.5, 7);
     }
     static Brush Hue(int h) { double x = 1 - Math.Abs(h / 60.0 % 2 - 1); byte A(double v) => (byte)(255 * v); var c = h < 60 ? Color.FromRgb(255, A(x), 0) : h < 120 ? Color.FromRgb(A(x), 255, 0) : h < 180 ? Color.FromRgb(0, 255, A(x)) : h < 240 ? Color.FromRgb(0, A(x), 255) : h < 300 ? Color.FromRgb(A(x), 0, 255) : Color.FromRgb(255, 0, A(x)); return new SolidColorBrush(c); }
     sealed class Owner : System.Windows.Forms.IWin32Window { readonly Window w; public Owner(Window w) { this.w = w; } public IntPtr Handle => new System.Windows.Interop.WindowInteropHelper(w).Handle; }
@@ -326,15 +343,22 @@ sealed class Studio : Window
         {
             Words(L("edit.name"), x => x.Title, (x, v) => { if (v != x.Title) x.name = v; });
             var note = Note(L("edit.copyNote")); updates.Add(x => note.Visibility = x.IsBuiltin ? Visibility.Visible : Visibility.Collapsed);
-            Pick(L("edit.character"), Skin.AnimalLabels, x => (int)x.animal, (x, i) => { var a = (Animal)i; if (x.word == Skin.Word(x.animal)) x.word = Skin.Word(a); if (a == Animal.fox) x.fluff = 2.4f; else if (x.animal == Animal.fox) x.fluff = 1; x.animal = a; }, (x, i) => { x.animal = (Animal)i; if (x.animal == Animal.picture && string.IsNullOrEmpty(x.imageFile) && string.IsNullOrEmpty(x.emoji)) x.emoji = "\U0001F438"; });
+            Pick(L("edit.character"), Skin.AnimalLabels, x => (int)x.animal, (x, i) => { var a = (Animal)i; if (x.word == Skin.Word(x.animal)) x.word = Skin.Word(a); if (a == Animal.fox) x.fluff = 2.4f; else if (x.animal == Animal.fox) x.fluff = 1; if (a == Animal.melody && x.animal != Animal.melody) { x.fur = "FFFFFF"; x.fur2 = MeloAnim.HoodHex[(int)x.pattern % 6]; x.inner = "FFFFFF"; } x.animal = a; }, (x, i) => { x.animal = (Animal)i; if (x.animal == Animal.picture && string.IsNullOrEmpty(x.imageFile) && string.IsNullOrEmpty(x.emoji)) x.emoji = "\U0001F438"; if (x.animal == Animal.melody) { x.fur = "FFFFFF"; x.fur2 = MeloAnim.HoodHex[(int)x.pattern % 6]; x.inner = "FFFFFF"; } });
             if (s.animal == Animal.picture)
             {
                 Words(L("edit.emoji"), x => x.emoji, (x, v) => { x.emoji = Last(v); x.imageFile = null; });
                 Note(L("edit.emojiNote"));
                 var b = Pill("edit.ownPicture", ChoosePicture, false); b.HorizontalAlignment = HorizontalAlignment.Left; b.Background = Toy.B("000000", 0.08); side.Children.Add(b); return;
             }
+            if (s.animal == Animal.melody)
+            {
+                Pick(L("edit.pattern"), Skin.PatternLabels, x => (int)x.pattern, (x, i) => { x.pattern = (Pattern)i; x.fur2 = MeloAnim.HoodHex[i % 6]; });
+                Tint(L("edit.secondColour"), x => x.fur2, (x, v) => x.fur2 = v);
+                Tint(L("edit.mainColour"), x => x.fur, (x, v) => x.fur = v);
+                Tint(L("edit.flower"), x => x.inner, (x, v) => x.inner = v);
+                return;
+            }
             Pick(L("edit.pattern"), Skin.PatternLabels, x => (int)x.pattern, (x, i) => x.pattern = (Pattern)i);
-            if (s.animal == Animal.melody) return;
             Tint(L("edit.mainColour"), x => x.fur, (x, v) => x.fur = v);
             if (s.pattern != Pattern.solid || s.animal == Animal.bear) Tint(L("edit.secondColour"), x => x.fur2, (x, v) => x.fur2 = v);
             Tint(L("edit.insideEars"), x => x.inner, (x, v) => x.inner = v);
@@ -391,15 +415,23 @@ sealed class Studio : Window
 
     void ToyTiles()
     {
-        var grid = new UniformGrid { Columns = 3 };
+        var grid = new UniformGrid { Columns = 3 }; var pics = new List<Tuple<Plaything, Image>>();
         foreach (Plaything k in Enum.GetValues(typeof(Plaything)))
         {
-            string name = L("toy." + k); var l = new TextBlock { Text = name, FontSize = 10.5, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap }; var p = new StackPanel(); p.Children.Add(new Image { Source = Source(Toys.Picture(k, 92)), Width = 46, Height = 46 }); p.Children.Add(l);
+            string name = L("toy." + k); var im = new Image { Source = Source(Toys.Picture(k, 92)), Width = 46, Height = 46 }; var l = new TextBlock { Text = name, FontSize = 10.5, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap }; var p = new StackPanel(); p.Children.Add(im); p.Children.Add(l);
             var f = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(3, 4, 3, 5), Child = p }; var b = Bare(f, () => { model.set.toy = k.ToString(); model.SaveSoon(); if (k != Plaything.none) Play(Act.play); Fill(); });     // show it at once
-            b.Tag = "tile"; b.Margin = new Thickness(0, 0, 6, 6); AutomationProperties.SetName(b, L("toy.title") + ": " + name); grid.Children.Add(b);
+            b.Tag = "tile"; b.Margin = new Thickness(0, 0, 6, 6); AutomationProperties.SetName(b, L("toy.title") + ": " + name); grid.Children.Add(b); pics.Add(Tuple.Create(k, im));
             updates.Add(s => { bool on = Toys.Read(model.set.toy) == k; f.Background = Toy.B(on ? Toy.Accent(model) : Toy.Tile(model)); l.Foreground = on ? Ink : Dark; l.FontWeight = on ? FontWeights.Bold : FontWeights.Normal; AutomationProperties.SetItemStatus(b, on ? L("state.on") : ""); });
         }
-        Row(L("toy.title"), grid); grid.Margin = new Thickness(0, 0, -6, 6); Note(L("toy.note"));
+        Row(L("toy.title"), grid); grid.Margin = new Thickness(0, 0, -6, 6);
+        void ApplyToy(Plaything k, Action<string> set, string h) { set(h); Toys.Sync(model.set); model.SaveSoon(); foreach (var x in pics) if (x.Item1 == k || x.Item1 == Plaything.any) x.Item2.Source = Source(Toys.Picture(x.Item1, 92)); PlayToy(k); Fill(); }
+        void ToyTint(Plaything k, string label, Func<string> get, Func<string> raw, Action<string> set) => Tint(label, get, h => ApplyToy(k, set, h), () => string.IsNullOrEmpty(raw()), () => ApplyToy(k, set, ""));
+        var sel = Toys.Read(model.set.toy); var c = model.set;
+        if (sel == Plaything.any || sel == Plaything.yarn) ToyTint(Plaything.yarn, sel == Plaything.any ? L("toy.colour") + " — " + L("toy.yarn") : L("toy.colour"), () => Toys.YarnColor, () => c.toyYarn, h => c.toyYarn = h);
+        if (sel == Plaything.any || sel == Plaything.mouse) ToyTint(Plaything.mouse, sel == Plaything.any ? L("toy.colour") + " — " + L("toy.mouse") : L("toy.colour"), () => Toys.MouseColor, () => c.toyMouse, h => c.toyMouse = h);
+        if (sel == Plaything.any || sel == Plaything.feather) ToyTint(Plaything.feather, sel == Plaything.any ? L("toy.colour") + " — " + L("toy.feather") : L("toy.colour"), () => Toys.FeatherColor, () => c.toyFeather, h => c.toyFeather = h);
+        if (sel == Plaything.any || sel == Plaything.fish) ToyTint(Plaything.fish, sel == Plaything.any ? L("toy.colour") + " — " + L("toy.fish") : L("toy.colour"), () => Toys.FishColor, () => c.toyFish, h => c.toyFish = h);
+        Note(L("toy.note"));
     }
 
     /// For the tests: a picture of the window's contents.

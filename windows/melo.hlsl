@@ -3,9 +3,12 @@ struct Bone { float4 r0, r1, r2; };
 
 cbuffer MeshCB : register(b0) {
     float4 view;     // scale, viewH, ox, oy
-    float4 view2;    // viewW, uvOffY, faceFlag, modelScale
+    float4 view2;    // viewW, uvOffY, meshId (0=body, 1=head, 2=face), modelScale
     float4 xform;    // cosH, sinH, squash, lift
     float4 roll;     // cosX, sinX, cosY, sinY
+    float4 colFur;   // rgb = fur tint, w = 1 if custom fur active
+    float4 colHood;  // rgb = hood tint, w = 1 if custom hood active
+    float4 colAcc;   // rgb = flower tint, w = 1 if custom flower active
 };
 cbuffer BonesCB : register(b1) {
     Bone bones[32];
@@ -83,11 +86,42 @@ SamplerState smp : register(s0);
 
 float4 ps_mesh(Vout i) : SV_Target {
     float2 uv = i.uv;
-    if (view2.z > 0.5) {
+    int mid = int(view2.z + 0.5);
+    if (mid == 2) {
         uv.y = clamp(uv.y + view2.y, view2.y + 0.002, view2.y + 0.246);
     }
     float4 t = tex.Sample(smp, uv);
     if (t.a < 0.04) discard;
+
+    float2 wu = frac(uv);
+    float lum = dot(t.rgb, float3(0.299, 0.587, 0.114));
+    if (mid == 0 && colFur.w > 0.5) {
+        float padM = (wu.x < 0.16 && wu.y > 0.48) ? smoothstep(0.05, 0.14, t.r - t.g) : 0.0;
+        t.rgb = lerp(saturate(t.rgb * colFur.rgb), t.rgb, padM);
+    } else if (mid == 1 && (colHood.w > 0.5 || colAcc.w > 0.5)) {
+        bool inFlower = (wu.x < 0.245 && wu.y < 0.445);
+        bool inButton = (length(wu - float2(0.914, 0.460)) < 0.068);
+        float isPink = smoothstep(0.06, 0.16, t.r - t.g) * smoothstep(0.55, 0.72, lum);
+        float centerDot = 1.0 - smoothstep(0.45, 0.65, lum);
+        float isPetal = inFlower ? (1.0 - isPink) * (1.0 - centerDot) : 0.0;
+        float isHood = (inFlower || inButton) ? isPink : 1.0;
+        if (colHood.w > 0.5) {
+            float ao = lerp(0.80, 1.03, smoothstep(0.56, 0.72, t.g));
+            t.rgb = lerp(t.rgb, saturate(colHood.rgb * ao), isHood);
+        }
+        if (colAcc.w > 0.5) {
+            float fShade = lerp(0.86, 1.0, smoothstep(0.72, 0.96, lum));
+            t.rgb = lerp(t.rgb, saturate(colAcc.rgb * fShade), isPetal);
+        }
+    } else if (mid == 2 && colFur.w > 0.5) {
+        float notNose = (wu.x > 0.868 && (uv.y - view2.y) < 0.072) ? 0.0 : 1.0;
+        float isBright = smoothstep(0.62, 0.78, lum);
+        float notBlue = 1.0 - smoothstep(0.01, 0.05, t.b - t.r);
+        float notPink = 1.0 - smoothstep(0.04, 0.10, t.r - t.g) * smoothstep(-0.04, 0.02, t.b - t.g);
+        float skinM = notNose * isBright * notBlue * notPink;
+        t.rgb = lerp(t.rgb, saturate(t.rgb * colFur.rgb), skinM);
+    }
+
     float3 vn = normalize(i.vn);
     float ndl = saturate(dot(vn, normalize(float3(-0.18, 0.55, 0.82))));
     float lit = lerp(0.84, 1.03, smoothstep(0.0, 0.85, ndl));
