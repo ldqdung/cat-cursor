@@ -1,0 +1,72 @@
+name: Release Windows app
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: windows
+        shell: pwsh
+    env:
+      CATCURSOR_DIR: '${{ github.workspace }}\settings'
+      GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check language files
+        working-directory: .
+        run: python Languages/check.py
+
+      - name: Build Release executable
+        run: |
+          dotnet build -c Release -o out -nologo -v q
+          if ($LASTEXITCODE) { exit 1 }
+          mkdir ../settings -Force | Out-Null
+          if (!(Test-Path cat.ico)) {
+            $p = Start-Process "out/Cat Cursor.exe" -ArgumentList '--icon', 'cat.ico' -Wait -PassThru
+            if ($p.ExitCode) {
+              if (Test-Path "$env:TEMP/catcursor-error.txt") { Get-Content "$env:TEMP/catcursor-error.txt" }
+              exit 1
+            }
+            dotnet build -c Release -o out -nologo -v q
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          Get-ChildItem out | Format-Table Name, Length
+
+      - name: Run logic self-test
+        run: |
+          $log = Join-Path (Resolve-Path ../settings).Path "logic.txt"
+          $p = Start-Process "out/Cat Cursor.exe" -ArgumentList '--logictest', "`"$log`"" -Wait -PassThru
+          if (Test-Path $log) { Get-Content $log }
+          if ($p.ExitCode) { exit $p.ExitCode }
+
+      - name: Package Cat-Cursor-Windows.zip
+        run: |
+          Compress-Archive -Path "out/Cat Cursor.exe" -DestinationPath "../Cat-Cursor-Windows.zip" -Force
+          Get-Item "../Cat-Cursor-Windows.zip" | Format-Table Name, Length
+
+      - name: Publish GitHub Release
+        working-directory: .
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag *>$null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
+          if ($exists) {
+            gh release upload $tag Cat-Cursor-Windows.zip --clobber
+          } else {
+            gh release create $tag Cat-Cursor-Windows.zip `
+              --title "Cat Cursor — Custom Windows Edition ($tag)" `
+              --generate-notes
+          }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

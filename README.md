@@ -1,92 +1,102 @@
-# Cat Cursor
+# Cat Cursor — Custom Windows Edition (My Melody 3D & Tiếng Việt)
 
-Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny.
+> [Mô tả (Tiếng Việt)](#điểm-mới-trong-bản-tùy-biến-này) · [Description (English)](#whats-new-in-this-custom-edition)
+
+Bản tùy biến cá nhân dành cho **Windows** phát triển từ [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor) — thay con trỏ chuột bằng thú cưng 3D chạy theo chuột, nay có thêm **Mô hình 3D My Melody (Direct3D 11)**, **ngôn ngữ Tiếng Việt đầy đủ**, **bảng màu pastel mở rộng**, và **tùy biến màu đồ chơi**.
+
+A personalized **Windows** fork of [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor) — your mouse pointer replaced by an animated 3D companion, enhanced with a **real 3D skinned My Melody (Direct3D 11)**, **full Vietnamese localization**, **expanded pastel colour swatches**, and **customizable toy colours**.
 
 ![Characters running and talking](docs/demo.gif)
 
-**[Download for Mac](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip)** · macOS 14 or later, Apple Silicon and Intel
+### Tải về / Download
 
-**[Download for Windows](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor-Windows.zip)** · Windows 10 or 11, new and a little less tested
+- **[Download for Windows (Custom Edition — My Melody 3D & Tiếng Việt)](https://github.com/ldqdung/cat-cursor/releases/latest/download/Cat-Cursor-Windows.zip)** · Windows 10 / 11 
+- **[Download for Mac (Original upstream)](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip)** · macOS 14+ *(bản gốc của tác giả `brocketdesign`)*
 
-[Watch the video](https://github.com/brocketdesign/cat-cursor/releases/latest/download/cat-cursor-square.mp4)
+---
 
-## Install on a Mac
+## Tổng quan / Overview
 
-1. Download and open the zip, then drag **Cat Cursor** to your Applications folder.
-2. Open it. macOS blocks it the first time, because the app isn't registered with Apple (that needs a paid developer account).
-3. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
+### Điểm mới trong bản tùy biến này
 
-## Install on Windows
+- **Nhân vật My Melody (Direct3D 11):**
+  - Render trực tiếp mô hình 3D có xương (31 khớp xương, không dùng thư viện ngoài) với viền nhãn dán (sticker) và bóng đổ mượt mà.
+  - Hỗ trợ đủ **17 hành động** (đi, chạy, ngồi, ngủ, cúi người kéo bằng 2 tay, vẫy tay, ngã chóng mặt, chơi đồ chơi…), **5 biểu cảm khuôn mặt**, **3 trạng thái chớp mắt** và **giọng hát riêng (`LA LA!`)**.
+  - **6 mẫu màu mũ Sanrio có sẵn** (Hồng pastel, Cam san hô, Đỏ cổ điển, Xanh bạc hà, Xanh dương, Tím oải hương) kèm **3 bảng chọn màu tự do**: **Màu phụ** (mũ & tai), **Màu chính** (lông thân & mặt), **Màu hoa** (cánh hoa trên tai).
+- **Ngôn ngữ Tiếng Việt hoàn chỉnh:**
+  - Việt hóa 100% giao diện cài đặt, menu khay hệ thống và câu thoại (`Languages/vi.json`).
+  - Hỗ trợ font hiển thị chuẩn cho toàn bộ dấu tiếng Việt trong bong bóng thoại trên Windows (`Segoe UI` fallback).
+- **Bảng màu pastel mở rộng:**
+  - Bổ sung 9 tông màu hồng pastel & vàng kem (`#F295BE` – `#FFFFE0`) xếp gọn 2 hàng cho tất cả bảng chọn màu.
+- **Đổi màu cho cả 4 món đồ chơi:**
+  - Tùy chỉnh màu sắc cho **Cuộn len**, **Chuột cót**, **Lông vũ**, **Cá bông** (và cả **Cuộn len ném trên màn hình**), đi kèm nút **Mặc định** giúp khôi phục màu gốc chỉ bằng 1 cú nhấp.
 
-1. Download the zip, right-click it and choose **Extract All**.
-2. Open **Cat Cursor.exe**. Windows shows a blue warning, because the app isn't signed (that needs a paid certificate). Click **More info > Run anyway**.
+### Cách cài đặt & sử dụng trên Windows
 
-There is nothing else to install. The cat's icon sits next to the clock, and Control-Alt-Shift-C turns it on or off. To remove the app, quit it from that icon and delete the file.
+1. Tải `Cat-Cursor-Windows.zip` ở link phía trên, nhấp chuột phải chọn **Extract All (Giải nén)**.
+2. Mở **`Cat Cursor.exe`**.
+   - Nếu Windows SmartScreen hiện cảnh báo màu xanh (vì file `.exe` chưa ký chứng chỉ trả phí), chọn **More info → Run anyway**.
+   - *(Lưu ý: nếu Windows 11 đang bật **Smart App Control**, hệ thống có thể chặn mọi file `.exe` chưa ký số.)*
+3. Biểu tượng ứng dụng sẽ nằm ở khay hệ thống (góc dưới bên phải gần đồng hồ). Nhấn **`Ctrl + Alt + Shift + C`** ở bất kỳ đâu để bật hoặc tắt nhanh.
+4. Để gỡ bỏ: nhấp chuột phải biểu tượng ở khay hệ thống → **Thoát Cat Cursor**, rồi xóa file `Cat Cursor.exe`.
 
-## Turning it off
-
-The app asks for no permissions and never goes online. On a Mac, to turn the cat off, press Control-Option-Command-C or use its menu bar icon. Quitting brings your normal arrow back.
-
-## What it does
+### Tính năng gốc vẫn giữ nguyên
 
 ![Every reaction](docs/reactions.png)
 
-Clicks, scrolling, purring and dizzy falls have soft sound effects, and each animal has its own voice. Turn them on or off in the app's icon menu, or set the volume in the **Cursor** tab.
-
-It also has a ball of yarn you can throw around the screen (in the same menu).
-
-## Toys
-
-![Batting yarn, stalking a wind-up mouse, swatting a feather, hugging a plush fish](docs/toys.png)
-
-Leave the mouse alone for a few seconds and your cat starts to play. Pick its toy in the **Cursor** tab: a ball of yarn, a wind-up mouse, a feather, a plush fish, a surprise, or nothing.
-
-## 12 characters
+- Phản ứng theo mọi thao tác: nhấp chuột, kéo thả, cuộn trang, chỉnh âm lượng, lắc nhẹ (gừ gừ), lắc mạnh (chóng mặt), ngồi chờ khi mở ứng dụng, chơi đồ chơi và ngủ gật khi rảnh.
+- Đầy đủ 12 nhân vật gốc (mèo, cáo, thỏ, gấu, cún, ảnh/emoji riêng) + My Melody 3D.
 
 ![The built-in characters](docs/characters.png)
 
-## 6 superheroes (Mac only for now)
+![Toys](docs/toys.png)
 
-![Voltpaw, Emberfox, Frostbun, Bouldor, Duskclaw and Novahound](docs/heroes.png)
+### Tự build từ mã nguồn
 
-Move fast or click to see their powers: lightning, fire, ice, earthquakes, shadow smoke and stars. They're at the end of the **Styles** row. You can also give a cape, a hero suit or a power to your own characters.
+Yêu cầu **.NET SDK** (hỗ trợ biên dịch `.NET Framework 4.8`, không cần cài thêm gói NuGet ngoài):
 
-[Watch them in action](https://www.youtube.com/shorts/15-0VEQwVsY)
+```powershell
+dotnet build windows/CatCursor.csproj -c Release -o windows/out
+```
 
-## Your language
+File đầu ra duy nhất nằm tại `windows/out/Cat Cursor.exe`.
 
-![The language picker, where every language has its own meow](docs/languages.png)
+---
 
-English, 简体中文, Français, 日本語 and Español. The app follows your computer, and the speech bubble at the top of its window changes it.
+### What's New in This Custom Edition
 
-Yours isn't there? Click the speech bubble, then **Create a language…**. You get a small text file to translate, and **Add a language…** puts it in the app right away. To share it with everyone, see [how to translate](Languages/README.md).
+- **Real 3D Skinned My Melody (Direct3D 11):**
+  - Renders a 31-joint skinned 3D mesh directly via Direct3D 11 with zero external packages, complete with 2× supersampled anti-aliasing, ground shadow, and sticker outline.
+  - Supports all **17 actions** (idle, walk, run, sit, sleep, bowing two-handed drag, click taps, dizzy fall, toy play…), **5 facial expressions**, **3 blink frames**, and a custom synthesized voice (`LA LA!`).
+  - **6 built-in Sanrio hood presets** (Pink, Coral, Classic Red, Mint, Blue, Lavender) plus **3 free colour pickers**: **Hood colour**, **Fur colour** (body & face), and **Flower colour**.
+- **Full Vietnamese Localization (`Languages/vi.json`):**
+  - Complete Vietnamese UI, tray menu, and speech bubbles, plus a Windows GDI+ font fallback (`Segoe UI`) for Vietnamese extended Latin characters.
+- **Expanded Pastel Colour Swatches:**
+  - Adds 9 pastel pink & cream-yellow swatches (`#F295BE`, `#F4A4BF`, `#F8C9E6`, `#FEC3E7`, `#E36AA5`, `#FCFD9E`, `#FFFFCC`, `#FCEF91`, `#FFFFE0`) neatly wrapped in two rows.
+- **Customizable Toy Colours:**
+  - Recolour all 4 idle toys (**Yarn**, **Wind-up mouse**, **Feather**, **Plush fish**) as well as the throwable desktop yarn ball, with a 1-click **Default** reset button.
 
-## Make your own
+### Install on Windows
 
-Change the colours, pattern, eyes, ears, tail and accessories, use any emoji or your own picture, or press **Surprise me**. The app's icons change to match.
+1. Download `Cat-Cursor-Windows.zip` from the link above, right-click it, and choose **Extract All**.
+2. Run **`Cat Cursor.exe`**. Because the binary is unsigned, Windows SmartScreen may prompt you — click **More info → Run anyway**.
+3. Press **`Ctrl + Alt + Shift + C`** anywhere to toggle the cursor on or off. Quit from the system tray icon and delete the file to remove it.
 
-The settings come in two designs, red yarn and golden cat parts. Switch between them at the top of the window.
+### Build from Source
 
-![The settings in both designs](docs/make-your-own.png)
+Requires the **.NET SDK** (zero third-party NuGet dependencies):
 
-## Build it yourself
+```powershell
+dotnet build windows/CatCursor.csproj -c Release -o windows/out
+```
+---
 
-`./build.sh` builds the app, zips it and installs it in `~/Applications`. It needs Xcode's command line tools and nothing else.
+## Nguồn gốc & Lưu ý bản quyền / Credits & Disclaimer
 
-| File | What's in it |
-|---|---|
-| `Pose.swift` | The moves |
-| `Rig.swift` | The bones |
-| `Renderer.swift` | The GPU drawing |
-| `Follower.swift` | Reactions to the mouse |
-| `Style.swift` | The built-in characters |
-| `Powers.swift` | The superheroes' powers |
-| `Toys.swift` | The toys, and how they are played with |
-| `Play.swift` | The two designs of the settings, and the Mac menu |
-| `Lang.swift` | Languages, with one file each in `Languages/` |
+- **Dự án gốc & mã nguồn lõi:** [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor) (lấy cảm hứng từ ý tưởng "Cat cursor" của [bitan paul (@bitan_builds)](https://x.com/bitan_builds/status/2136065279038029899)).
+- **Miễn trừ trách nhiệm:** Bản fork này là dự án **tùy biến cá nhân, phi thương mại, phục vụ mục đích học tập**. **My Melody** và mọi thiết kế nhân vật liên quan là nhãn hiệu và bản quyền của **Sanrio Co., Ltd.** Mọi quyền thuộc về chủ sở hữu tương ứng.
 
-The Windows version is in `windows/` (C#, no extra packages). `dotnet build windows` makes it on a Windows PC, and GitHub builds and tests every change.
+---
 
-On a Mac, your own styles are saved in `~/Library/Application Support/Cat Cursor/styles.json`. `CATCURSOR_DIR=$(mktemp -d) "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest` runs the checks without moving your pointer. `promo/` draws the video and pictures, and `promo/sound.py` makes every sound and the music.
-
-Inspired by the "Cat cursor" concept by [bitan paul (@bitan_builds)](https://x.com/bitan_builds/status/2136065279038029899). All code and drawings here were made from scratch.
+- **Original project & core engine:** [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor) (inspired by the "Cat cursor" concept by [bitan paul (@bitan_builds)](https://x.com/bitan_builds/status/2136065279038029899)).
+- **Disclaimer:** This fork is a **non-commercial, personal/educational customization**. **My Melody** and all related character designs are trademarks and copyrights of **Sanrio Co., Ltd.** All rights belong to their respective owners.

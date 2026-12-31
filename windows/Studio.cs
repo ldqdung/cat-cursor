@@ -352,7 +352,7 @@ sealed class Studio : Window
             }
             if (s.animal == Animal.melody)
             {
-                Pick(L("edit.pattern"), Skin.PatternLabels, x => (int)x.pattern, (x, i) => { x.pattern = (Pattern)i; x.fur2 = MeloAnim.HoodHex[i % 6]; });
+                Pick(L("edit.hood"), MeloAnim.HoodLabels, x => (int)x.pattern, (x, i) => { x.pattern = (Pattern)i; x.fur2 = MeloAnim.HoodHex[i % 6]; });
                 Tint(L("edit.secondColour"), x => x.fur2, (x, v) => x.fur2 = v);
                 Tint(L("edit.mainColour"), x => x.fur, (x, v) => x.fur = v);
                 Tint(L("edit.flower"), x => x.inner, (x, v) => x.inner = v);

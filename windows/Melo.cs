@@ -62,6 +62,7 @@ static class MeloAnim
 {
     // Base hood colours matching head_00..05.png (pink, coral, red, mint, blue, lavender)
     public static readonly string[] HoodHex = { "FCA8C5", "FD9285", "FC6B75", "93F1FE", "5F99F3", "AF91E7" };
+    public static string[] HoodLabels => new[] { Lang.L("hood.0"), Lang.L("hood.1"), Lang.L("hood.2"), Lang.L("hood.3"), Lang.L("hood.4"), Lang.L("hood.5") };
 
     struct Mat3
     {
